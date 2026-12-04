@@ -429,39 +429,39 @@ components:
               type: number
               minimum: -90
               maximum: 90
-    longitude:
-      type: number
-      minimum: -180
-      maximum: 180
-    accuracy_m:
-      type: number
-      minimum: 0
-    location_source:
-      $ref: "#/components/schemas/LocationSource"
-    amount_bucket:
-      $ref: "#/components/schemas/AmountBucket"
-    waste_type:
-      $ref: "#/components/schemas/WasteType"
-    description:
-      type: string
-      maxLength: 500
-    observed_at:
-      type: string
-      format: date-time
-queued_at:
-  type: string
-  format: date-time
-state:
-  type: string
-  enum: [pending, syncing, failed, synced]
-attempts:
-  type: integer
-  minimum: 0
-last_error:
-  type: [object, "null"]
-  description: Dernière erreur rencontrée lors d'une tentative de rejeu, si applicable.
-  properties:
-    status:
-      type: integer
-    error:
-      $ref: "#/components/schemas/ErrorEnvelope"
+            longitude:
+              type: number
+              minimum: -180
+              maximum: 180
+            accuracy_m:
+              type: number
+              minimum: 0
+            location_source:
+              $ref: "#/components/schemas/LocationSource"
+            amount_bucket:
+              $ref: "#/components/schemas/AmountBucket"
+            waste_type:
+              $ref: "#/components/schemas/WasteType"
+            description:
+              type: string
+              maxLength: 500
+            observed_at:
+              type: string
+              format: date-time
+        queued_at:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [pending, syncing, failed, synced]
+        attempts:
+          type: integer
+          minimum: 0
+        last_error:
+          type: [object, "null"]
+          description: Dernière erreur rencontrée lors d'une tentative de rejeu, si applicable.
+          properties:
+            status:
+              type: integer
+            error:
+              $ref: "#/components/schemas/ErrorEnvelope"
