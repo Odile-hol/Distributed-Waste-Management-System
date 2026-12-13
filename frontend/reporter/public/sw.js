@@ -2,9 +2,9 @@ const CACHE_NAME = 'dwms-reporter-v1';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.webmanifest',
-  '/offline.html',
   '/locales/en.json',
   '/locales/fr.json'
+  // Pas de offline.html ici, on ne le met pas en cache
 ];
 
 // Installation : mise en cache des fichiers statiques
@@ -37,23 +37,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // RÈGLE D'OR DE TON OPENAPI : 
-  // Ne JAMAIS mettre en cache les requêtes API (POST, PATCH, et /reports)
+  // RÈGLE D'OR : Ne JAMAIS mettre en cache les requêtes API
   if (
     event.request.method !== 'GET' || 
     url.pathname.includes('/reports') || 
     url.pathname.startsWith('/v1/api/')
   ) {
-    // On laisse passer la requête normalement vers le réseau (le Gateway)
     return; 
   }
 
-  // Stratégie : Network First pour les traductions (pour avoir les mises à jour)
-  // Fallback sur le cache si on est hors ligne
+  // Stratégie : Network First
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // Si la réponse est bonne, on met à jour le cache
         const responseClone = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, responseClone);
@@ -66,9 +62,14 @@ self.addEventListener('fetch', (event) => {
           if (cachedResponse) {
             return cachedResponse;
           }
-          // Si la page n'est pas dans le cache et qu'on est hors ligne, on affiche offline.html
+          
+          // FALLBACK SANS FICHIER HTML
+          // On génère la réponse directement en JavaScript
           if (event.request.mode === 'navigate') {
-            return caches.match('/offline.html');
+            return new Response(
+              'You are offline. / Vous êtes hors ligne.',
+              { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+            );
           }
         });
       })
