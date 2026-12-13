@@ -7,7 +7,14 @@ Service : `reporter` · Propriétaire (IMP) : Odile-hol (`@Odile-hol`) · Statut
 La Fonctionnalité 44 ajoute la prise en charge Progressive Web App (PWA), l'internationalisation en anglais (`en`) et en français (`fr`), ainsi que l'accessibilité (conformité WCAG AA) au frontend **Reporter** (`TypeScript`, `React 18 + Vite`, `TanStack Query`, `react-hook-form`) pour l'Objectif 1 de DWMS. Elle permet aux citoyens, agents de terrain et opérateurs de soumettre des signalements de lieux de déchets même avec une connectivité mobile instable, de changer de langue sans rechargement complet et de naviguer efficacement au clavier ou avec un lecteur d'écran.
 
 ## Où il s'intègre
-
+```mermaid
+flowchart LR
+    User["Citoyen / Agent terrain"] <--> PWA["Reporter PWA (UI, i18n en/fr, a11y)"]
+    PWA <--> SW["Service Worker & File hors ligne"]
+    PWA --> Gateway["Passerelle API DWMS"]
+    Gateway --> Locations["Services Locations (Obj. 1)"]
+    Locations --> DB[("PostgreSQL + PostGIS / Redis / MQTT")]
+```
 Le frontend **Reporter** se situe à l'entrée de la collecte des données (Objectif 1) et communique avec les composants suivants :
 
 * **Utilisateur (citoyen / agent de terrain) ↔ Interface Reporter PWA** : l'utilisateur saisit les signalements, niveaux de remplissage et types de déchets puis consulte les messages localisés ; l'interface affiche les vues, les retours accessibles (`lang`, `aria-label`, zones dynamiques) et l'état de synchronisation.
