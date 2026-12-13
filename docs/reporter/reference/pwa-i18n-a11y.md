@@ -23,9 +23,9 @@ Le frontend **Reporter** se situe à l'entrée de la collecte des données (Obje
 
 ## API
 
-Le contrat OpenAPI de la fonctionnalité est intégré ci-dessous depuis `docs/API/reporter-pwa.yaml` :
+Le contrat OpenAPI de la fonctionnalité est intégré ci-dessous depuis `docs/api/reporter-pwa.yaml` :
 
-<swagger-ui src="../../API/reporter-pwa.yaml"/>
+<swagger-ui src="../../api/reporter-pwa.yaml"/>
 
 ### Cas non couverts directement par la spécification OpenAPI
 
