@@ -12,9 +12,9 @@ enforces WCAG 2.2 Level AA accessibility.
 
 ## Reference & Specifications
 - **PWA, i18n & Accessibility guide:** See [PWA, i18n and Accessibility Reference](reference/pwa-i18n-a11y.md).
-- **OpenAPI contract:** Defined in [`docs/api/reporter-pwa.yaml`](../../api/reporter-pwa.yaml)
+- **OpenAPI contract:** Defined in [`docs/api/reporter-pwa.yaml`](../api/reporter-pwa.yaml)
   and embedded in the reference page via `<swagger-ui src="../../api/reporter-pwa.yaml"/>`.
 
 ## Documentation Guidelines
 Keep edits scoped to the `reporter` documentation files and `docs/api/reporter-pwa.yaml`.
-See [Contributing to the docs](../../CONTRIBUTING-docs.md).
+See [Contributing to the docs](../CONTRIBUTING-docs.md).
