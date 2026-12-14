@@ -8,8 +8,10 @@ info:
     servis depuis un CDN, sans conteneur backend dédié. Ce document fixe donc à la fois :
     (a) les fichiers exposés sur le CDN pour rendre l'application installable, traduisible et utilisable hors ligne,
     et (b) les règles concrètes que suit l'application lorsqu'elle appelle l'API Waste Report.
-    **Responsable :** Feature 44 / IMP — Odile-hol (branche `feat/obj1/Odile-hol/fr-pwa`).
+
+    **Responsable :** Feature 44 / IMP — Odile-hol (branche `feat/obj1/hol_odile/fr-pwa`).
     **Objectif :** 1 — Collecter les informations de localisation des déchets.
+
     ### Règles de fonctionnement (conventions)
     - **Langues gérées :** `en` (par défaut) et `fr`. Le choix de l'utilisateur reste enregistré sur l'appareil et est transmis à l'API via l'en-tête `Accept-Language`.
     - **Ce qui est traduit ou non :** seuls les textes destinés aux utilisateurs sont traduits. Les noms de champs, les valeurs d'énumérations (`amount_bucket`, `waste_type`, `location_source`, ...) et les codes d'erreur restent toujours identiques.
@@ -17,6 +19,7 @@ info:
     - **Mode hors ligne et rejeu :** les signalements créés sans réseau sont gardés dans l'IndexedDB de l'appareil puis rejoués dans l'ordre FIFO (`queued_at` / `local_id`) dès que la connexion revient.
       `observed_at` garde bien l'heure à laquelle les déchets ont été vus sur le terrain (pas l'heure de renvoi). Une fois confirmés (`200`/`201` ou confirmation de rejeu idempotent), ils passent à l'état `synced`.
     - **Dates et heures :** au format ISO 8601 / RFC 3339 en UTC.
+
     ### Appels vers l'API (toujours via la passerelle)
     L'application n'appelle jamais un microservice directement. Les routes publiques suivent les règles de la passerelle du cours : `POST /v1/api/locations/reports` (Feature 18), avec le jeton JWT dans `Authorization: Bearer`.
     - **En-têtes envoyés par l'application :** `Authorization`, `Accept-Language`, et `X-Idempotency-Key` sur `POST` (égal au `local_id` du signalement, pour éviter les doublons lors d'un rejeu).
@@ -24,6 +27,7 @@ info:
     - **En-tête lu par l'application :** `X-Request-Id` sur chaque réponse. Il est affiché sur l'écran d'erreur afin que l'utilisateur puisse le transmettre facilement au support.
     - **Gestion des erreurs :** l'application attend l'enveloppe de la passerelle `{"error": {"code", "message", "request_id"}}` (`ErrorEnvelope`).
       `401` renvoie vers la connexion ; `429` est retenté après `Retry-After` ; `502` et `503` laissent le signalement dans la file hors ligne ; `422` s'affiche directement près des champs concernés.
+
     ### Accessibilité (critère de fin : WCAG 2.2 niveau AA)
     - Contraste d'au moins 4.5:1 pour le texte (3:1 pour les grands textes et composants d'interface).
     - Les teintes claires de la palette (par exemple l'ambre clair `#F9A825`, autour de 2:1 sur fond blanc) ne doivent jamais porter l'information à elles seules :
@@ -32,9 +36,11 @@ info:
     - Les erreurs de validation et les changements d'état (`offline`, `queued`, `syncing`, `synced`, `failed`) sont annoncés aux lecteurs d'écran (`aria-live`) et associés au champ concerné (`aria-describedby` / `aria-invalid`).
     - Le formulaire se parcourt entièrement au clavier avec un focus visible, et chaque zone tactile fait au moins 24x24 px CSS.
     - L'attribut `lang` de la balise `<html>` suit automatiquement la langue active (`en` ou `fr`).
+
     ### Dépendances
     - Feature 43 — formulaire de signalement et file hors ligne (encapsulée ici dans une PWA).
     - Feature 18 — API Waste Report (`docs/api/locations.yaml`), non redéfinie dans ce document.
+
     ### Hors périmètre de cette feature (autres modules)
     - Envoi de photo — Feature 19.
     - Traitement côté serveur de `Idempotency-Key` lors des rejeux — Feature 20.
@@ -96,8 +102,11 @@ paths:
       tags: [pwa]
       summary: Script du Service Worker
       description: |
-        Pré-met en cache le shell de l'application et les packs de traduction pour les servir hors ligne,
-        sans jamais mettre en cache les requêtes `POST`, `PATCH` ni les réponses liées à `/v1/api/locations/reports`.
+        Pré-met en cache le shell de l'application et les packs de traduction pour les servir hors ligne.
+        Ne met en cache que les réponses réseau valides (`response.ok`, même origine) et contourne systématiquement
+        les requêtes `POST`, `PATCH` (ainsi que toute requête non-`GET`) et les routes `/v1/api/locations/reports` ou `/reports`.
+        Lorsqu'une navigation échoue hors ligne sans page disponible en cache, renvoie directement une réponse
+        `text/plain` sans la mettre en cache.
         Doit toujours être revalidé afin que les mises à jour arrivent bien aux utilisateurs.
       operationId: getServiceWorker
       responses:
@@ -118,16 +127,32 @@ paths:
   /offline.html:
     get:
       tags: [pwa]
-      summary: Page de secours hors ligne
-      description: Affichée quand une navigation échoue et qu'aucune page n'est disponible dans le cache.
-      operationId: getOfflinePage
+      summary: Réponse de secours hors ligne du Service Worker
+      description: |
+        Réponse de repli générée directement par le Service Worker en `text/plain` (sans fichier HTML statique
+        ni mise en cache) lorsqu'une requête de navigation échoue hors ligne et qu'aucune entrée n'est présente en cache.
+      operationId: getOfflineFallback
       responses:
         "200":
-          description: Page HTML de secours, mise en cache dès la première visite.
+          description: Réponse texte brut de secours renvoyée directement par le Service Worker (non mise en cache).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheNoCache"
           content:
-            text/html:
+            text/plain:
               schema:
                 type: string
+              example: "You are offline. / Vous êtes hors ligne."
+        "503":
+          description: Service indisponible en mode hors ligne lorsque la ressource ou la navigation n'est pas en cache.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheNoCache"
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "You are offline. / Vous êtes hors ligne."
   /locales/{lng}.json:
     get:
       tags: [i18n]
